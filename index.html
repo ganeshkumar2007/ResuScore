@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ResuScore - Free ATS Resume Checker & Job Fit Scorer. Analyze your resume against job roles, find missing keywords, and get actionable tips to land more interviews.">
+  <title>ResuScore — ATS Resume Checker & Job Fit Scorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <!-- PDF.js (UMD build, works on file:///) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    // Surface script/asset errors visibly instead of failing silently on file:///
+    window.__resuScoreErrors = [];
+    window.addEventListener('error', function (e) {
+      var msg = e.message || ('Resource failed to load: ' + ((e.target && (e.target.src || e.target.href)) || 'unknown'));
+      window.__resuScoreErrors.push(msg);
+      var box = document.getElementById('globalError');
+      if (box) {
+        box.hidden = false;
+        box.textContent = 'App error: ' + msg;
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="global-error" id="globalError" role="alert" aria-live="assertive" hidden></div>
+  <!-- Ambient background accents -->
+  <div class="bg-ambient bg-ambient--top"></div>
+  <div class="bg-ambient bg-ambient--bottom"></div>
+
+  <div class="app" id="app">
+    <!-- Sidebar / Mobile Nav -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo" aria-label="ResuScore home">
+          <span class="logo__mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="logoGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#818CF8"/>
+                  <stop offset="1" stop-color="#34D399"/>
+                </linearGradient>
+              </defs>
+              <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" stroke="url(#logoGrad)" stroke-width="1.6"/>
+              <path d="M14 3v4a1 1 0 0 0 1 1h4" stroke="url(#logoGrad)" stroke-width="1.6"/>
+              <path d="M8.5 14.5l2 2 4.5-5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="logo__text">Resu<span class="logo__accent">Score</span></span>
+        </div>
+        <p class="sidebar__tagline">ATS Resume Checker</p>
+      </div>
+
+      <nav class="sidebar__nav" aria-label="Primary">
+        <button class="nav-item is-active" data-nav="analyzer" type="button">
+          <span class="nav-item__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m9 14 2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="nav-item__label">Analyzer</span>
+        </button>
+        <button class="nav-item" data-nav="history" type="button">
+          <span class="nav-item__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 5.5V9H7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="nav-item__label">Scan History</span>
+          <span class="nav-item__badge" id="historyBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="sidebar__note">
+          <div class="sidebar__note-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10Z" stroke="currentColor" stroke-width="1.6"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <p class="sidebar__note-title">100% Private</p>
+            <p class="sidebar__note-text">Your resume never leaves your browser.</p>
+          </div>
+        </div>
+        <p class="sidebar__version">v1.0 · Built for job seekers</p>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <div class="main-wrap">
+      <!-- Top header -->
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="topbar__heading">
+            <p class="topbar__eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              Free ATS checker
+            </p>
+            <h1 class="topbar__title">Is your resume <span class="text-gradient">job-ready?</span></h1>
+            <p class="topbar__subtitle">Score your resume against real job roles, uncover missing keywords, and get clear fixes in seconds.</p>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button class="btn btn--ghost" id="sampleResumeBtn" type="button" title="Load a sample resume to see how it works">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Try Sample Resume</span>
+          </button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark/light mode">
+            <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v2.25M12 18.75V21M4.22 4.22l1.6 1.6M18.18 18.18l1.6 1.6M3 12h2.25M18.75 12H21M4.22 19.78l1.6-1.6M18.18 5.82l1.6-1.6M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </span>
+            <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main view: Analyzer -->
+      <main class="page" id="page-analyzer">
+        <div class="workspace">
+          <!-- LEFT: Input column -->
+          <section class="panel panel--input">
+            <div class="panel__header">
+              <div>
+                <p class="panel__eyebrow"><span class="step-num">1</span> Your resume</p>
+                <h2 class="panel__title">Upload or paste your resume</h2>
+                <p class="panel__subtitle">We extract the text locally in your browser. Nothing is uploaded to a server.</p>
+              </div>
+            </div>
+
+            <!-- Input tabs -->
+            <div class="tabs" role="tablist" aria-label="Resume input method">
+              <button class="tab is-active" role="tab" aria-selected="true" aria-controls="tab-upload" id="tabBtnUpload" data-tab="upload" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Upload PDF
+              </button>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="tab-paste" id="tabBtnPaste" data-tab="paste" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="1.6"/><path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" stroke-width="1.6"/></svg>
+                Paste Text
+              </button>
+            </div>
+
+            <!-- Upload tab panel -->
+            <div class="tab-panel is-active" role="tabpanel" id="tab-upload" aria-labelledby="tabBtnUpload">
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload a PDF resume. Drop a file here or press Enter to browse.">
+                <input type="file" id="resumeFileInput" accept=".pdf,application/pdf" class="dropzone__input" aria-hidden="true" tabindex="-1">
+                <div class="dropzone__icon" aria-hidden="true">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M7 10V9a5 5 0 0 1 10 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 10h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 13v4m0-4 2 2m-2-2-2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <p class="dropzone__title"><span class="dropzone__title-accent">Click to upload</span> or drag and drop</p>
+                <p class="dropzone__hint">PDF resume (max 10 MB). Text-based PDFs work best.</p>
+                <div class="dropzone__file" id="dropzoneFile" aria-live="polite"></div>
+              </div>
+              <p class="input-note" id="pdfStatus" aria-live="polite">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Tip: For scanned/image PDFs, use the "Paste Text" tab instead.</span>
+              </p>
+              <p class="file-error" id="pdfError" role="alert" aria-live="assertive" hidden></p>
+            </div>
+
+            <!-- Paste tab panel -->
+            <div class="tab-panel" role="tabpanel" id="tab-paste" aria-labelledby="tabBtnPaste" hidden>
+              <label class="field-label" for="resumeText">Resume text</label>
+              <textarea class="textarea textarea--resume" id="resumeText" placeholder="Paste your full resume text here...&#10;&#10;Example:&#10;Gaurav Kumar&#10;Email: gaurav@email.com | Phone: +91-XXXXXXXXXX&#10;LinkedIn: linkedin.com/in/gaurav | GitHub: github.com/gaurav&#10;&#10;Summary&#10;Motivated Computer Science student...&#10;&#10;Skills&#10;Java, Python, JavaScript, React, SQL...&#10;&#10;Projects&#10;..." spellcheck="false"></textarea>
+              <div class="textarea-meta">
+                <span id="resumeCharCount">0 characters</span>
+                <button type="button" class="link-btn" id="clearResumeBtn">Clear</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Job target -->
+            <div class="panel__header panel__header--compact">
+              <div>
+                <p class="panel__eyebrow"><span class="step-num">2</span> Target job</p>
+                <h2 class="panel__title panel__title--sm">What role are you applying for?</h2>
+                <p class="panel__subtitle">We match your resume against the skills and keywords recruiters expect for this role.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="roleSelect">Target job role</label>
+              <div class="select-wrap">
+                <select class="select" id="roleSelect">
+                  <option value="software_engineer">Software Engineer</option>
+                  <option value="web_developer" selected>Web Developer</option>
+                  <option value="java_developer">Java Developer</option>
+                  <option value="data_analyst">Data Analyst</option>
+                  <option value="uiux_designer">UI/UX Designer</option>
+                  <option value="business_marketing">Business / Marketing</option>
+                  <option value="fresher_general">Fresher / General</option>
+                </select>
+                <span class="select-wrap__chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+              </div>
+              <p class="field-hint" id="roleHint">Checks for HTML, CSS, JavaScript, React, responsive design, APIs and more.</p>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="jdText">Job description <span class="field-label__optional">(optional, recommended)</span></label>
+                <span class="field-label__meta" id="jdCharCount">0 characters</span>
+              </div>
+              <textarea class="textarea textarea--jd" id="jdText" placeholder="Paste the job description here for a more accurate, role-specific match...&#10;&#10;Tip: Include the 'Requirements' and 'Responsibilities' sections from the job posting." spellcheck="false"></textarea>
+              <p class="field-hint">When you paste a JD, we also extract its key skills and measure your resume against them.</p>
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn--primary btn--lg" id="analyzeBtn" type="button">
+                <span class="btn__icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="btn__label">Analyze My Resume</span>
+              </button>
+              <button class="btn btn--ghost" id="resetBtn" type="button">Reset</button>
+            </div>
+            <p class="privacy-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3 20 6v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Private & free. Analysis runs entirely in your browser.</span>
+            </p>
+          </section>
+
+          <!-- RIGHT: Results column -->
+          <section class="panel panel--results" id="resultsPanel" aria-live="polite">
+            <div class="panel__header panel__header--row">
+              <div>
+                <p class="panel__eyebrow"><span class="step-num step-num--emerald">3</span> Your results</p>
+                <h2 class="panel__title">ATS score & feedback</h2>
+                <p class="panel__subtitle">A clear breakdown of what's working and what to fix.</p>
+              </div>
+              <div class="panel__header-actions">
+                <button class="btn btn--ghost btn--sm" id="downloadReportBtn" type="button" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <span>Download Report</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div class="empty-state" id="emptyState">
+              <div class="empty-state__illustration" aria-hidden="true">
+                <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="60" cy="60" r="52" fill="url(#emptyGrad)" fill-opacity="0.12"/>
+                  <circle cx="60" cy="60" r="52" stroke="url(#emptyGrad)" stroke-width="1.5" stroke-dasharray="6 6"/>
+                  <rect x="38" y="30" width="34" height="46" rx="4" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                  <path d="M64 30v8a2 2 0 0 0 2 2h6" stroke="var(--border-strong)" stroke-width="1.5"/>
+                  <path d="M45 48h20M45 54h16M45 60h12" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round"/>
+                  <circle cx="78" cy="74" r="16" fill="var(--surface)" stroke="#4F46E5" stroke-width="2"/>
+                  <path d="M78 66v8l5 3" stroke="#4F46E5" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="m84 52 6-6m0 0h-5m5 0v5" stroke="#10B981" stroke-width="1.8" stroke-linecap="round"/>
+                  <defs>
+                    <linearGradient id="emptyGrad" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#4F46E5"/>
+                      <stop offset="1" stop-color="#10B981"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <h3 class="empty-state__title">Your score will appear here</h3>
+              <p class="empty-state__text">Upload a PDF or paste your resume, pick a target role, and hit <strong>Analyze My Resume</strong>. You'll get a score out of 100, matched keywords, and a clear action plan.</p>
+              <div class="empty-state__pills">
+                <span class="mini-pill">ATS score / 100</span>
+                <span class="mini-pill">Missing keywords</span>
+                <span class="mini-pill">Actionable tips</span>
+              </div>
+            </div>
+
+            <!-- Results content (hidden until analysis) -->
+            <div class="results" id="resultsContent" aria-hidden="true">
+              <!-- Score hero -->
+              <div class="score-hero">
+                <div class="score-gauge">
+                  <svg class="gauge" viewBox="0 0 160 160" width="180" height="180" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#6366F1"/>
+                        <stop offset="100%" stop-color="#10B981"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="gauge__track" cx="80" cy="80" r="70" />
+                    <circle class="gauge__fill" id="gaugeFill" cx="80" cy="80" r="70" />
+                  </svg>
+                  <div class="score-gauge__inner">
+                    <span class="score-gauge__value" id="scoreValue">0</span>
+                    <span class="score-gauge__label">out of 100</span>
+                  </div>
+                </div>
+                <div class="score-hero__meta">
+                  <p class="score-hero__eyebrow">Overall ATS Score</p>
+                  <div class="score-hero__grade-row">
+                    <span class="grade-badge" id="gradeBadge">—</span>
+                    <span class="score-hero__role" id="scoreRoleLabel">for Web Developer</span>
+                  </div>
+                  <p class="score-hero__verdict" id="scoreVerdict">Run an analysis to see your personalized verdict.</p>
+                  <div class="score-hero__stats">
+                    <div class="mini-stat">
+                      <span class="mini-stat__value" id="statKeywords">0/0</span>
+                      <span class="mini-stat__label">Keywords matched</span>
+                    </div>
+                    <div class="mini-stat">
+                      <span class="mini-stat__value" id="statWords">0</span>
+                      <span class="mini-stat__label">Words</span>
+                    </div>
+                    <div class="mini-stat">
+                      <span class="mini-stat__value" id="statSections">0/5</span>
+                      <span class="mini-stat__label">Sections found</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Category breakdown -->
+              <div class="result-block">
+                <div class="result-block__header">
+                  <h3 class="result-block__title">Score breakdown</h3>
+                  <p class="result-block__subtitle">Where your points come from.</p>
+                </div>
+                <div class="category-list" id="categoryList">
+                  <!-- Filled by JS -->
+                </div>
+              </div>
+
+              <!-- Keywords -->
+              <div class="result-block">
+                <div class="result-block__header result-block__header--row">
+                  <div>
+                    <h3 class="result-block__title">Keyword match</h3>
+                    <p class="result-block__subtitle">Skills and terms recruiters look for in a <span id="keywordRoleLabel" class="inline-role">Web Developer</span> resume.</p>
+                  </div>
+                  <div class="match-rate" id="matchRateBadge">
+                    <span class="match-rate__value" id="matchRateValue">0%</span>
+                    <span class="match-rate__label">match</span>
+                  </div>
+                </div>
+                <div class="keyword-groups">
+                  <div class="keyword-group">
+                    <p class="keyword-group__label">
+                      <span class="dot dot--green" aria-hidden="true"></span>
+                      Matched keywords <span class="keyword-group__count" id="matchedCount">0</span>
+                    </p>
+                    <div class="pills" id="matchedPills">
+                      <span class="pill pill--empty">None yet</span>
+                    </div>
+                  </div>
+                  <div class="keyword-group">
+                    <p class="keyword-group__label">
+                      <span class="dot dot--red" aria-hidden="true"></span>
+                      Missing keywords <span class="keyword-group__count" id="missingCount">0</span>
+                    </p>
+                    <div class="pills" id="missingPills">
+                      <span class="pill pill--empty">None yet</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="keyword-note" id="jdNote" hidden>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <span>Includes keywords extracted from your pasted job description.</span>
+                </p>
+              </div>
+
+              <!-- Section checklist -->
+              <div class="result-block">
+                <div class="result-block__header">
+                  <h3 class="result-block__title">Section checklist</h3>
+                  <p class="result-block__subtitle">The core sections ATS systems and recruiters expect to see.</p>
+                </div>
+                <ul class="checklist" id="sectionChecklist">
+                  <!-- Filled by JS -->
+                </ul>
+              </div>
+
+              <!-- Job suitability -->
+              <div class="result-block">
+                <div class="result-block__header">
+                  <h3 class="result-block__title">Job suitability across roles</h3>
+                  <p class="result-block__subtitle">Based on your resume's keywords, here's how well you fit other common roles too.</p>
+                </div>
+                <div class="suitability-list" id="suitabilityList">
+                  <!-- Filled by JS -->
+                </div>
+              </div>
+
+              <!-- Actionable tips -->
+              <div class="result-block result-block--last">
+                <div class="result-block__header">
+                  <h3 class="result-block__title">Actionable improvement tips</h3>
+                  <p class="result-block__subtitle">Do these to boost your score and your chances.</p>
+                </div>
+                <ul class="tips-list" id="tipsList">
+                  <!-- Filled by JS -->
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Main view: History -->
+      <main class="page" id="page-history" hidden>
+        <section class="panel panel--full">
+          <div class="panel__header panel__header--row">
+            <div>
+              <p class="panel__eyebrow">Your scans</p>
+              <h2 class="panel__title">Scan history</h2>
+              <p class="panel__subtitle">Recent analyses saved locally in this browser. Nothing leaves your device.</p>
+            </div>
+            <div class="panel__header-actions">
+              <button class="btn btn--ghost btn--sm btn--danger-hover" id="clearHistoryBtn" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M8 7l1 12h6l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Clear history</span>
+              </button>
+            </div>
+          </div>
+          <div class="history-list" id="historyList">
+            <!-- Filled by JS -->
+          </div>
+          <div class="history-empty" id="historyEmpty">
+            <div class="history-empty__icon" aria-hidden="true">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none"><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 5.5V9H7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <p class="history-empty__title">No scans yet</p>
+            <p class="history-empty__text">Analyze a resume and it will show up here so you can track your progress.</p>
+            <button class="btn btn--primary btn--sm" id="historyGoAnalyze" type="button">Analyze a resume</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p class="footer__left">
+          <span class="footer__brand">ResuScore</span>
+          <span class="footer__sep" aria-hidden="true">·</span>
+          <span>Built to help you land more interviews.</span>
+        </p>
+        <p class="footer__right">
+          <span class="footer__muted">Runs 100% in your browser. No data is stored on a server.</span>
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript-banner">ResuScore needs JavaScript to analyze your resume. Please enable JavaScript and reload.</div>
+  </noscript>
+
+  <script src="assets/js/analyzer.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>
